@@ -17,6 +17,188 @@
       // ⚙️ CONFIGURATION - Remplacez par l'URL de votre Web App Google Apps Script
       const GOOGLE_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbzhf_hODrQWcON7gINuGqQIeiy_Ga50Lpp1eP97SjfGKQjBHPpooAKhIr7qJ6NfG9L8/exec';
 
+      // ===== Lecture du fichier d'étudiants (Excel ou CSV) =====
+      const normaliser = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+      const chargerLecteurExcel = () => new Promise((resolve, reject) => {
+        if (window.XLSX) return resolve();
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error("Le lecteur Excel n'a pas pu être chargé. Vérifiez la connexion ou utilisez un fichier CSV."));
+        document.head.appendChild(s);
+      });
+
+      const lireTableau = async (file) => {
+        const buffer = await file.arrayBuffer();
+        if (/\.xlsx?$/i.test(file.name)) {
+          await chargerLecteurExcel();
+          const classeur = window.XLSX.read(buffer);
+          return window.XLSX.utils.sheet_to_json(classeur.Sheets[classeur.SheetNames[0]], { header: 1, raw: false, defval: '' });
+        }
+        let texte;
+        try {
+          texte = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+        } catch (e) {
+          texte = new TextDecoder('windows-1252').decode(buffer); // CSV enregistré par Excel
+        }
+        const lignes = texte.split(/\r\n|\n|\r/).filter(l => l.trim());
+        const sep = [';', '\t', ','].find(s => (lignes[0] || '').includes(s)) || ';';
+        return lignes.map(l => l.split(sep).map(c => c.trim().replace(/^"(.*)"$/, '$1')));
+      };
+
+      // Renvoie { etudiants, doublons, incomplets }
+      const extraireEtudiants = (tableau) => {
+        const lignes = tableau.filter(l => l.some(c => String(c ?? '').trim()));
+        const estGroupe = (c) => ['groupe', 'td', 'groupe td', 'groupe de td'].includes(c);
+        const iEntete = lignes.slice(0, 15).findIndex(l => {
+          const cellules = l.map(normaliser);
+          return cellules.includes('nom') || (cellules.some(c => c.startsWith('nom ')) && cellules.some(c => c === 'prenom' || estGroupe(c)));
+        });
+        let iNom = 0, iPrenom = -1, iGroupe = 1;
+        if (iEntete >= 0) {
+          const entete = lignes[iEntete].map(normaliser);
+          iNom = entete.indexOf('nom');
+          if (iNom < 0) iNom = entete.findIndex(c => c.startsWith('nom '));
+          iPrenom = entete.indexOf('prenom');
+          iGroupe = entete.findIndex(estGroupe);
+        }
+        const cellule = (l, i) => i < 0 ? '' : String(l[i] ?? '').replace(/\s+/g, ' ').trim();
+        const vus = new Set();
+        const etudiants = [], doublons = [], incomplets = [];
+        lignes.slice(iEntete + 1).forEach(l => {
+          const nom = [cellule(l, iPrenom), cellule(l, iNom)].filter(Boolean).join(' ');
+          const groupe = cellule(l, iGroupe);
+          if (!nom) return;
+          if (vus.has(normaliser(nom))) { doublons.push(nom); return; }
+          vus.add(normaliser(nom));
+          if (!groupe) incomplets.push(nom);
+          etudiants.push({ nom, groupe: groupe || 'Sans groupe' });
+        });
+        return { etudiants, doublons, incomplets };
+      };
+
+      const listeGroupes = (students) =>
+        ['Tous', ...Array.from(new Set(students.map(s => s.groupe).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }))];
+
+      // Défini hors de App pour ne pas perdre la saisie quand la page se met à jour
+      const ImportModal = ({ onClose, onImport, nbActuels }) => {
+        const [resultat, setResultat] = useState(null);
+        const [code, setCode] = useState('');
+        const [erreur, setErreur] = useState('');
+        const [envoi, setEnvoi] = useState(false);
+
+        const handleFileChange = async (e) => {
+          const file = e.target.files[0];
+          setResultat(null);
+          setErreur('');
+          if (!file) return;
+          try {
+            const r = extraireEtudiants(await lireTableau(file));
+            if (r.etudiants.length === 0) setErreur('Aucun étudiant trouvé dans ce fichier.');
+            else setResultat(r);
+          } catch (error) {
+            setErreur(error.message || 'Fichier illisible.');
+          }
+        };
+
+        const handleImport = async () => {
+          setEnvoi(true);
+          setErreur('');
+          try {
+            await onImport(resultat.etudiants, code);
+          } catch (error) {
+            setErreur(error.message);
+            setEnvoi(false);
+          }
+        };
+
+        return (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-screen overflow-y-auto">
+              <h2 className="text-2xl font-bold text-gray-800 mb-4">
+                📥 Importer la liste des étudiants
+              </h2>
+
+              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
+                <p><strong>Fichier Excel ou CSV</strong> avec une ligne de titres : <strong>Nom, Groupe</strong> ou <strong>Nom, Prénom, Groupe</strong>.</p>
+                <p className="mt-1">La nouvelle liste remplace l'actuelle pour tout le monde. L'ancienne est archivée dans votre Google Sheet.</p>
+              </div>
+
+              <div className="mb-4">
+                <label htmlFor="fichier-etudiants" className="block text-sm font-medium text-gray-700 mb-2">Fichier</label>
+                <input
+                  id="fichier-etudiants"
+                  type="file"
+                  accept=".xlsx,.xls,.csv,.txt"
+                  onChange={handleFileChange}
+                  disabled={envoi}
+                  className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                />
+              </div>
+
+              {resultat && (
+                <div className="mb-4">
+                  <h3 className="text-sm font-medium text-gray-700 mb-2">
+                    {resultat.etudiants.length} étudiants trouvés (liste actuelle : {nbActuels})
+                  </h3>
+                  <div className="bg-gray-50 rounded border border-gray-200 max-h-48 overflow-y-auto">
+                    <table className="w-full text-sm text-gray-700">
+                      <tbody>
+                        {resultat.etudiants.map((s, i) => (
+                          <tr key={i} className="border-b border-gray-200">
+                            <td className="px-3 py-1">{s.nom}</td>
+                            <td className="px-3 py-1">{s.groupe}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {resultat.doublons.length > 0 && (
+                    <p className="mt-2 text-sm text-orange-700">⚠️ Noms en double, gardés une seule fois : {resultat.doublons.join(', ')}</p>
+                  )}
+                  {resultat.incomplets.length > 0 && (
+                    <p className="mt-2 text-sm text-orange-700">⚠️ {resultat.incomplets.length} étudiant(s) sans groupe : {resultat.incomplets.slice(0, 5).join(', ')}{resultat.incomplets.length > 5 ? '…' : ''}</p>
+                  )}
+                </div>
+              )}
+
+              <div className="mb-4">
+                <label htmlFor="code-enseignant" className="block text-sm font-medium text-gray-700 mb-2">Code enseignant</label>
+                <input
+                  id="code-enseignant"
+                  type="password"
+                  autoComplete="off"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  disabled={envoi}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+                />
+              </div>
+
+              {erreur && <p role="alert" className="mb-4 p-3 bg-red-50 text-red-700 rounded text-sm">❌ {erreur}</p>}
+
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={onClose}
+                  disabled={envoi}
+                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                >
+                  Annuler
+                </button>
+                <button
+                  onClick={handleImport}
+                  disabled={!resultat || !code || envoi}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                >
+                  {envoi ? '⏳ Enregistrement...' : '✅ Remplacer la liste'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
       const App = () => {
         const [progress, setProgress] = useState({});
         const [currentView, setCurrentView] = useState('home');
@@ -26,95 +208,81 @@
         const [isConfigured, setIsConfigured] = useState(false);
         const [showImportModal, setShowImportModal] = useState(false);
         
-        // Liste par défaut des étudiants
-        const defaultStudents = [
-          { id: 1, nom: "Riyad ABKARI", groupe: "TD1" },
-          { id: 2, nom: "Adel ALAHYANE", groupe: "TD1" },
-          { id: 3, nom: "Tahsan Bin BADAR", groupe: "TD2" },
-          { id: 4, nom: "Albin BARTH", groupe: "TD1" },
-          { id: 5, nom: "Johannie BEAUCHAMP", groupe: "TD1" },
-          { id: 6, nom: "Ibrahim BELKAID", groupe: "TD2" },
-          { id: 7, nom: "Mohamed BENMEHAL", groupe: "TD1" },
-          { id: 8, nom: "Adam BERTRAND", groupe: "TD2" },
-          { id: 9, nom: "Timothé BESSON", groupe: "TD1" },
-          { id: 10, nom: "Moses BITA", groupe: "TD2" },
-          { id: 11, nom: "Fériel BOUDJEMAI", groupe: "TD2" },
-          { id: 12, nom: "Titouan BOULAU", groupe: "TD1" },
-          { id: 13, nom: "Lyna-Tounsia BOUSFOUL", groupe: "TD2" },
-          { id: 14, nom: "Thibaut CADOT", groupe: "TD2" },
-          { id: 15, nom: "Ambre CAILLAUD", groupe: "TD2" },
-          { id: 16, nom: "Guilhem CASSOU", groupe: "TD2" },
-          { id: 17, nom: "Myriam CHAIR", groupe: "TD2" },
-          { id: 18, nom: "Alexandre CHASSAING", groupe: "TD2" },
-          { id: 19, nom: "Philomène CONSTANS", groupe: "TD1" },
-          { id: 20, nom: "Enzo CORREIA TE", groupe: "TD1" },
-          { id: 21, nom: "Njock-Mélissa DANG ATIOCK", groupe: "TD1" },
-          { id: 22, nom: "Gabriel DE LA FAYOLLE DE MARS", groupe: "TD1" },
-          { id: 23, nom: "Cédric DIABI", groupe: "TD2" },
-          { id: 24, nom: "Sofiane DKAKI", groupe: "TD1" },
-          { id: 25, nom: "Valentin DOMBRAY", groupe: "TD1" },
-          { id: 26, nom: "Gabriel DUPUY", groupe: "TD2" },
-          { id: 27, nom: "Marwa EL AATTAR", groupe: "TD1" },
-          { id: 28, nom: "Thibaud ÉTOURNEAU", groupe: "TD1" },
-          { id: 29, nom: "Lucas FERBOURS", groupe: "TD1" },
-          { id: 30, nom: "Mathis FERNANDES-CLAVERIE", groupe: "TD1" },
-          { id: 31, nom: "Mathieu FEROLDI", groupe: "TD2" },
-          { id: 32, nom: "Raphael FERT", groupe: "TD2" },
-          { id: 33, nom: "Audrey GEYMET", groupe: "TD2" },
-          { id: 34, nom: "Priyanga GNANARAJ", groupe: "TD2" },
-          { id: 35, nom: "Raphaël GROSJEAN", groupe: "TD2" },
-          { id: 36, nom: "Timothée HUREL", groupe: "TD2" },
-          { id: 37, nom: "Dany KEBAILI", groupe: "TD2" },
-          { id: 38, nom: "Luc Rigson KENDINE BOUONGNON", groupe: "TD2" },
-          { id: 39, nom: "Hadi KLEIT", groupe: "TD2" },
-          { id: 40, nom: "Nitsa KOURILSKY", groupe: "TD2" },
-          { id: 41, nom: "Gianni LANZARONE", groupe: "TD2" },
-          { id: 42, nom: "Davidson LAPOINTE", groupe: "TD1" },
-          { id: 43, nom: "Gabrielle LEROUXEL", groupe: "TD1" },
-          { id: 44, nom: "Melvyn LUREL", groupe: "TD1" },
-          { id: 45, nom: "Cloé MEYER", groupe: "TD1" },
-          { id: 46, nom: "Lokmene OULHOUSSAINE", groupe: "TD2" },
-          { id: 47, nom: "Maud OUSSET", groupe: "TD1" },
-          { id: 48, nom: "Victor POMMIES", groupe: "TD1" },
-          { id: 49, nom: "Romain PUPIN", groupe: "TD2" },
-          { id: 50, nom: "Alexandru PURCSA", groupe: "TD1" },
-          { id: 51, nom: "Husna SAKAL", groupe: "TD1" },
-          { id: 52, nom: "Pierre TARDIVEL", groupe: "TD1" },
-          { id: 53, nom: "Anna TELLIER", groupe: "TD1" },
-          { id: 54, nom: "Amadou THIOYE", groupe: "TD2" },
-          { id: 55, nom: "Mathis VOISENET", groupe: "TD1" },
-          { id: 56, nom: "Victor WATTEBLED", groupe: "TD2" },
-          { id: 57, nom: "Antoine WEGERA--BESSON", groupe: "TD1" },
-          { id: 58, nom: "Aliénor DA VEIGA", groupe: "TD2"},
-          { id: 59, nom: "Lydie JOSEPH", groupe: "TD2"},
-          { id: 60, nom: "Edouard BOUZAGLOU", groupe: "TD2"},
-          { id: 61, nom: "Raphael ANRIGO", groupe: "TD2"},
-          { id: 62, nom: "Elykia BUKASA", groupe: "TD2"},
-          { id: 63, nom: "Aksil DJOUADI", groupe: "TD2"},
-          { id: 64, nom: "Manale EL ACHI", groupe: "TD2"},
-          { id: 65, nom: "Nolan LEBERT", groupe: "TD2"},
-          { id: 66, nom: "Jeremy MONTEL", groupe: "TD2"},
-          { id: 67, nom: "Matteo NGUIA", groupe: "TD2"},
-          { id: 68, nom: "Marylou OPIZZI", groupe: "TD2"},
-          { id: 69, nom: "Julie ROBERT", groupe: "TD2"},
-          { id: 70, nom: "Iness SALEM", groupe: "TD2"},
-          { id: 71, nom: "Sirine Redairi", groupe: "TD2"}
-        ];
-        
-        // Charger depuis localStorage ou utiliser la liste par défaut
-        const loadStudentsFromStorage = () => {
+        // La liste des étudiants vient de l'onglet "Etudiants" du Google Sheet.
+        // Le navigateur garde seulement une copie de secours en cas de coupure réseau.
+        const [students, setStudents] = useState(() => {
           try {
-            const saved = localStorage.getItem('students_list');
-            if (saved) {
-              return JSON.parse(saved);
-            }
+            return JSON.parse(localStorage.getItem('etudiants_copie')) || [];
           } catch (error) {
-            console.error('Erreur chargement localStorage:', error);
+            return [];
           }
-          return defaultStudents;
+        });
+        const [listeStatut, setListeStatut] = useState('chargement'); // chargement | ok | erreur
+
+        const appliquerListe = (liste) => {
+          const avecId = liste.map((s, i) => ({ id: i + 1, nom: s.nom, groupe: s.groupe }));
+          setStudents(avecId);
+          setListeStatut('ok');
+          try {
+            localStorage.removeItem('students_list'); // ancienne liste locale
+            localStorage.setItem('etudiants_copie', JSON.stringify(avecId));
+          } catch (error) {
+            console.error('Erreur copie locale:', error);
+          }
         };
-        
-        const [students, setStudents] = useState(loadStudentsFromStorage());
+
+        const loadStudents = async () => {
+          try {
+            const response = await fetch(`${GOOGLE_SHEETS_URL}?action=getStudents`);
+            const data = await response.json();
+            if (!data.success) throw new Error(data.error);
+            appliquerListe(data.students);
+          } catch (error) {
+            console.error('Erreur chargement étudiants:', error);
+            setListeStatut('erreur');
+          }
+        };
+
+        // Enregistre la nouvelle liste dans Google Sheets, pour tous les utilisateurs
+        const handleImportStudents = async (liste, code) => {
+          let data;
+          try {
+            // text/plain : permet de lire la réponse d'Apps Script (code refusé, etc.)
+            const response = await fetch(GOOGLE_SHEETS_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'saveStudents', code, students: liste })
+            });
+            data = await response.json();
+          } catch (error) {
+            throw new Error("Pas de réponse de Google Sheets. Actualisez la page pour voir si la liste a été enregistrée avant de recommencer.");
+          }
+          if (!data.success) {
+            throw new Error(data.error === 'Action non reconnue'
+              ? "Le script Google n'est pas encore à jour (nouvelle version à déployer)."
+              : data.error);
+          }
+          appliquerListe(liste);
+          setShowImportModal(false);
+          setSyncStatus(`✅ ${data.count} étudiants enregistrés pour tout le monde`);
+          setTimeout(() => setSyncStatus(''), 5000);
+        };
+
+        const ListeAlerte = () => {
+          if (listeStatut === 'erreur') {
+            return (
+              <p className="mb-4 p-3 bg-orange-50 text-orange-800 rounded text-sm">
+                ⚠️ La liste des étudiants n'a pas pu être chargée{students.length > 0 ? ' : voici la dernière liste connue.' : '. Actualisez la page dans un instant.'}
+              </p>
+            );
+          }
+          if (students.length > 0) return null;
+          return (
+            <p className="mb-4 p-3 bg-blue-50 text-blue-800 rounded text-sm">
+              {listeStatut === 'chargement' ? '⏳ Chargement de la liste...' : "La liste des étudiants n'a pas encore été importée."}
+            </p>
+          );
+        };
 
         // Vérifier la configuration au démarrage
         useEffect(() => {
@@ -124,6 +292,7 @@
         // Charger les données depuis Google Sheets au démarrage
         useEffect(() => {
           if (isConfigured) {
+            loadStudents();
             loadAllProgress();
           }
         }, [isConfigured]);
@@ -175,64 +344,6 @@
           } catch (error) {
             console.error('Erreur de sauvegarde:', error);
             setSyncStatus('❌ Erreur de sauvegarde');
-            setTimeout(() => setSyncStatus(''), 3000);
-          }
-        };
-
-        // Fonction pour importer des étudiants depuis un CSV
-        const handleImportCSV = (file) => {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            const text = e.target.result;
-            // Utiliser un parser simple
-            const lines = text.split('\n').filter(line => line.trim());
-            const newStudents = [];
-            
-            // Détecter si la première ligne est un header
-            const firstLine = lines[0].toLowerCase();
-            const hasHeader = firstLine.includes('nom') || firstLine.includes('prenom') || firstLine.includes('groupe');
-            const startIndex = hasHeader ? 1 : 0;
-            
-            for (let i = startIndex; i < lines.length; i++) {
-              const line = lines[i].trim();
-              if (!line) continue;
-              
-              // Séparer par virgule ou point-virgule
-              const parts = line.split(/[,;]/).map(p => p.trim());
-              if (parts.length >= 2) {
-                newStudents.push({
-                  id: i - startIndex + 1,
-                  nom: parts[0],
-                  groupe: parts[1]
-                });
-              }
-            }
-            
-            if (newStudents.length > 0) {
-              setStudents(newStudents);
-              // Sauvegarder dans localStorage pour persistance
-              try {
-                localStorage.setItem('students_list', JSON.stringify(newStudents));
-              } catch (error) {
-                console.error('Erreur sauvegarde localStorage:', error);
-              }
-              setSyncStatus(`✅ ${newStudents.length} étudiants importés`);
-              setShowImportModal(false);
-              setTimeout(() => setSyncStatus(''), 3000);
-            } else {
-              setSyncStatus('❌ Aucun étudiant trouvé dans le fichier');
-              setTimeout(() => setSyncStatus(''), 3000);
-            }
-          };
-          reader.readAsText(file);
-        };
-
-        // Fonction pour réinitialiser la liste à la liste par défaut
-        const resetStudentsList = () => {
-          if (confirm('Voulez-vous vraiment réinitialiser la liste des étudiants ? Cela supprimera la liste importée et reviendra à la liste par défaut.')) {
-            setStudents(defaultStudents);
-            localStorage.removeItem('students_list');
-            setSyncStatus('✅ Liste réinitialisée à la liste par défaut');
             setTimeout(() => setSyncStatus(''), 3000);
           }
         };
@@ -425,91 +536,6 @@
           );
         };
 
-        const ImportModal = ({ onClose, onImport }) => {
-          const [file, setFile] = useState(null);
-          const [preview, setPreview] = useState([]);
-
-          const handleFileChange = (e) => {
-            const selectedFile = e.target.files[0];
-            if (selectedFile) {
-              setFile(selectedFile);
-              // Prévisualiser le fichier
-              const reader = new FileReader();
-              reader.onload = (event) => {
-                const text = event.target.result;
-                const lines = text.split('\n').slice(0, 6); // Première 5 lignes
-                setPreview(lines);
-              };
-              reader.readAsText(selectedFile);
-            }
-          };
-
-          return (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-              <div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4">
-                <h2 className="text-2xl font-bold text-gray-800 mb-4">
-                  📥 Importer une liste d'étudiants
-                </h2>
-                
-                <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-sm text-blue-800 mb-2">
-                    <strong>Format attendu :</strong> Fichier CSV avec 2 colonnes séparées par une virgule ou point-virgule
-                  </p>
-                  <pre className="text-xs bg-white p-2 rounded border border-blue-200">
-nom,groupe{'\n'}Jean DUPONT,TD1{'\n'}Marie MARTIN,TD2{'\n'}Pierre DURAND,TD1
-                  </pre>
-                </div>
-
-                <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Sélectionner un fichier CSV
-                  </label>
-                  <input
-                    type="file"
-                    accept=".csv,.txt"
-                    onChange={handleFileChange}
-                    className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                  />
-                </div>
-
-                {preview.length > 0 && (
-                  <div className="mb-4">
-                    <h3 className="text-sm font-medium text-gray-700 mb-2">Aperçu :</h3>
-                    <div className="bg-gray-50 p-3 rounded border border-gray-200">
-                      {preview.map((line, i) => (
-                        <div key={i} className="text-xs text-gray-700 font-mono">
-                          {line || '(ligne vide)'}
-                        </div>
-                      ))}
-                      {preview.length >= 6 && <div className="text-xs text-gray-500 mt-1">...</div>}
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex justify-end gap-3">
-                  <button
-                    onClick={onClose}
-                    className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                  >
-                    Annuler
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (file) {
-                        onImport(file);
-                      }
-                    }}
-                    disabled={!file}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
-                  >
-                    ✅ Importer
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        };
-
         const HomeView = () => (
           <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-6">
             <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-2xl w-full">
@@ -555,7 +581,7 @@ nom,groupe{'\n'}Jean DUPONT,TD1{'\n'}Marie MARTIN,TD2{'\n'}Pierre DURAND,TD1
 
                 {isConfigured && (
                   <button
-                    onClick={loadAllProgress}
+                    onClick={() => { loadStudents(); loadAllProgress(); }}
                     className="w-full py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-base font-semibold flex items-center justify-center gap-2"
                     disabled={loading}
                   >
@@ -606,6 +632,8 @@ nom,groupe{'\n'}Jean DUPONT,TD1{'\n'}Marie MARTIN,TD2{'\n'}Pierre DURAND,TD1
                     </div>
                   )}
 
+                  <ListeAlerte />
+
                   <div className="space-y-4 mb-6">
                     <input
                       type="text"
@@ -615,8 +643,8 @@ nom,groupe{'\n'}Jean DUPONT,TD1{'\n'}Marie MARTIN,TD2{'\n'}Pierre DURAND,TD1
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
 
-                    <div className="flex gap-2">
-                      {['Tous', 'TD1', 'TD2'].map(groupe => (
+                    <div className="flex flex-wrap gap-2">
+                      {listeGroupes(students).map(groupe => (
                         <button
                           key={groupe}
                           onClick={() => setFilterGroup(groupe)}
@@ -1059,7 +1087,7 @@ nom,groupe{'\n'}Jean DUPONT,TD1{'\n'}Marie MARTIN,TD2{'\n'}Pierre DURAND,TD1
 
           const stats = {
             moyenne: Math.round(
-              filteredStudents.reduce((sum, s) => sum + s.progress, 0) / filteredStudents.length
+              filteredStudents.reduce((sum, s) => sum + s.progress, 0) / (filteredStudents.length || 1)
             ),
             avances: filteredStudents.filter(s => s.progress >= 70).length,
             enRetard: filteredStudents.filter(s => s.progress < 30).length
@@ -1086,17 +1114,11 @@ nom,groupe{'\n'}Jean DUPONT,TD1{'\n'}Marie MARTIN,TD2{'\n'}Pierre DURAND,TD1
                         onClick={() => setShowImportModal(true)}
                         className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center gap-2"
                       >
-                        📥 Importer CSV
-                      </button>
-                      <button
-                        onClick={resetStudentsList}
-                        className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 flex items-center gap-2"
-                      >
-                        🔄 Réinitialiser liste
+                        📥 Importer la liste
                       </button>
                       {isConfigured && (
                         <button
-                          onClick={loadAllProgress}
+                          onClick={() => { loadStudents(); loadAllProgress(); }}
                           className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
                           disabled={loading}
                         >
@@ -1118,8 +1140,10 @@ nom,groupe{'\n'}Jean DUPONT,TD1{'\n'}Marie MARTIN,TD2{'\n'}Pierre DURAND,TD1
                     </div>
                   )}
 
-                  <div className="flex gap-2 mb-4">
-                    {['Tous', 'TD1', 'TD2'].map(groupe => (
+                  <ListeAlerte />
+
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {listeGroupes(students).map(groupe => (
                       <button
                         key={groupe}
                         onClick={() => setFilterGroup(groupe)}
@@ -1220,7 +1244,8 @@ nom,groupe{'\n'}Jean DUPONT,TD1{'\n'}Marie MARTIN,TD2{'\n'}Pierre DURAND,TD1
             {showImportModal && (
               <ImportModal
                 onClose={() => setShowImportModal(false)}
-                onImport={handleImportCSV}
+                onImport={handleImportStudents}
+                nbActuels={students.length}
               />
             )}
             {currentView === 'home' && <HomeView />}
