@@ -104,23 +104,23 @@
             </div>
 
             <div class="bg-white rounded-lg shadow-lg p-6">
-                <h3 class="font-bold text-lg text-gray-800 mb-4">5. La fonction AUJOURDHUI() renvoie :</h3>
+                <h3 class="font-bold text-lg text-gray-800 mb-4">5. À quelle date correspond le nombre 1 dans Excel ?</h3>
                 <div class="space-y-3">
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="a" class="w-4 h-4">
-                        <span>La date du jour actuel, qui se met à jour automatiquement</span>
+                        <span>Au 1er janvier 2000</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="b" class="w-4 h-4">
-                        <span>La date de création du fichier</span>
+                        <span>À la date de création du fichier</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="c" class="w-4 h-4">
-                        <span>L'heure actuelle</span>
+                        <span>Au 1er janvier de l'année en cours</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="d" class="w-4 h-4">
-                        <span>Une date fixe choisie par l'utilisateur</span>
+                        <span>Au 1er janvier 1900</span>
                     </label>
                 </div>
             </div>
@@ -173,13 +173,13 @@
             headerDiv.appendChild(nameTag);
         }
 
-        const correctAnswers = { q1: 'a', q2: 'a', q3: 'a', q4: 'a', q5: 'a' };
+        const correctAnswers = { q1: 'a', q2: 'a', q3: 'a', q4: 'a', q5: 'd' };
         const explanations = {
             q1: 'Excel stocke les dates comme des numéros de série (1 = 1er janvier 1900). C\'est ce qui permet de faire des calculs dessus.',
             q2: 'Puisque les dates sont des nombres, une simple soustraction donne le nombre de jours entre deux dates.',
             q3: 'Comme les dates sont des nombres, =A1+30 ajoute simplement 30 jours à la date contenue en A1.',
             q4: 'Le nombre affiché EST la date (son numéro de série). Il suffit de formater la cellule en Date pour voir la date correctement.',
-            q5: 'AUJOURDHUI() renvoie la date système du jour. Elle se recalcule à chaque ouverture du fichier.'
+            q5: "Le calendrier d'Excel commence le 1er janvier 1900. Chaque jour suivant ajoute 1 : le 31 janvier 1900 correspond au nombre 31."
         };
 
         document.getElementById('quizForm').addEventListener('submit', function(e) {
@@ -212,6 +212,18 @@
             document.getElementById('results').classList.remove('hidden');
             envoyerResultatQuiz(nomEtudiant, quizId, score, totalQuestions, percentage);
             window.scrollTo(0, 0);
+        });
+    </script>
+    <script>
+        // Mélange l'ordre des réponses à chaque ouverture du quiz
+        document.querySelectorAll('#quizForm h3').forEach(function (titre) {
+            const choix = Array.from(titre.parentElement.querySelectorAll('label'));
+            const zone = choix[0].parentElement;
+            for (let i = choix.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choix[i], choix[j]] = [choix[j], choix[i]];
+            }
+            choix.forEach(function (c) { zone.appendChild(c); });
         });
     </script>
 </body>

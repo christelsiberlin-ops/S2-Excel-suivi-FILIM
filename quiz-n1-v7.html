@@ -105,23 +105,23 @@
             </div>
 
             <div class="bg-white rounded-lg shadow-lg p-6">
-                <h3 class="font-bold text-lg text-gray-800 mb-4">5. Avant de trier des données, il est recommandé de :</h3>
+                <h3 class="font-bold text-lg text-gray-800 mb-4">5. Pour trier une base de données correcte sur une colonne, il suffit de :</h3>
                 <div class="space-y-3">
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="a" class="w-4 h-4">
-                        <span>Sélectionner toute la plage de données avec les en-têtes</span>
+                        <span>Cliquer sur une seule cellule de cette colonne, puis trier</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="b" class="w-4 h-4">
-                        <span>Supprimer les en-têtes</span>
+                        <span>Sélectionner uniquement les cellules de cette colonne, puis trier</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="c" class="w-4 h-4">
-                        <span>Mettre tout en majuscules</span>
+                        <span>Supprimer la ligne de titres, puis trier</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="d" class="w-4 h-4">
-                        <span>Changer la couleur des cellules</span>
+                        <span>Copier la colonne dans une autre feuille, puis trier</span>
                     </label>
                 </div>
             </div>
@@ -207,7 +207,7 @@
             q2: 'Un tri croissant organise les nombres du plus petit au plus grand (1, 2, 3...).',
             q3: 'Le tri personnalisé permet d\'ajouter plusieurs niveaux de tri, par exemple d\'abord par Catégorie, puis par Prix.',
             q4: 'Un tri décroissant sur du texte classe de Z à A (ordre alphabétique inversé).',
-            q5: 'Il faut sélectionner toutes les données y compris les en-têtes pour que le tri s\'applique correctement à toutes les colonnes liées.'
+            q5: "Excel détecte seul toute la base. Si l'on sélectionne une seule colonne, on risque de trier cette colonne sans le reste des lignes."
         };
 
         document.getElementById('quizForm').addEventListener('submit', function(e) {
@@ -255,6 +255,18 @@
             envoyerResultatQuiz(nomEtudiant, quizId, score, totalQuestions, percentage);
             
             window.scrollTo(0, 0);
+        });
+    </script>
+    <script>
+        // Mélange l'ordre des réponses à chaque ouverture du quiz
+        document.querySelectorAll('#quizForm h3').forEach(function (titre) {
+            const choix = Array.from(titre.parentElement.querySelectorAll('label'));
+            const zone = choix[0].parentElement;
+            for (let i = choix.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choix[i], choix[j]] = [choix[j], choix[i]];
+            }
+            choix.forEach(function (c) { zone.appendChild(c); });
         });
     </script>
 </body>

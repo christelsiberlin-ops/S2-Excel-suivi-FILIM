@@ -61,23 +61,23 @@
             </div>
 
             <div class="bg-white rounded-lg shadow-lg p-6">
-                <h3 class="font-bold text-lg text-gray-800 mb-4">3. Un graphique en secteur fonctionne bien quand on a :</h3>
+                <h3 class="font-bold text-lg text-gray-800 mb-4">3. Les noms des produits et leurs totaux ne sont pas dans des colonnes voisines. Comment les sélectionner ensemble ?</h3>
                 <div class="space-y-3">
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q3" value="a" class="w-4 h-4">
-                        <span>Un petit nombre de catégories (5 à 7 maximum)</span>
+                        <span>Sélectionner tout le tableau, puis supprimer le reste</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q3" value="b" class="w-4 h-4">
-                        <span>Plus de 20 catégories</span>
+                        <span>Double-cliquer sur chaque colonne</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q3" value="c" class="w-4 h-4">
-                        <span>Des données négatives</span>
+                        <span>Sélectionner les noms, maintenir Ctrl, puis sélectionner les totaux</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q3" value="d" class="w-4 h-4">
-                        <span>Plusieurs séries de données</span>
+                        <span>C'est impossible, il faut déplacer les colonnes</span>
                     </label>
                 </div>
             </div>
@@ -197,7 +197,7 @@
         const correctAnswers = {
             q1: 'a',
             q2: 'a',
-            q3: 'a',
+            q3: 'c',
             q4: 'a',
             q5: 'a'
         };
@@ -205,7 +205,7 @@
         const explanations = {
             q1: 'Le graphique en secteur est parfait pour montrer comment un total se répartit en différentes parts (ex : répartition du budget, parts de marché).',
             q2: 'Chaque part du camembert représente la proportion (en %) d\'une catégorie par rapport au total.',
-            q3: 'Le graphique en secteur devient illisible avec trop de catégories. Il est recommandé de ne pas dépasser 5 à 7 parts.',
+            q3: "La touche Ctrl permet une sélection discontinue. On évite ainsi d'inclure les valeurs intermédiaires dans le graphique.",
             q4: 'Les étiquettes de données permettent d\'afficher les valeurs, les pourcentages ou les noms de catégories directement sur les parts du graphique.',
             q5: 'La somme de toutes les parts d\'un graphique en secteur fait toujours 100%, car il représente la totalité d\'un ensemble.'
         };
@@ -255,6 +255,18 @@
             envoyerResultatQuiz(nomEtudiant, quizId, score, totalQuestions, percentage);
             
             window.scrollTo(0, 0);
+        });
+    </script>
+    <script>
+        // Mélange l'ordre des réponses à chaque ouverture du quiz
+        document.querySelectorAll('#quizForm h3').forEach(function (titre) {
+            const choix = Array.from(titre.parentElement.querySelectorAll('label'));
+            const zone = choix[0].parentElement;
+            for (let i = choix.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choix[i], choix[j]] = [choix[j], choix[i]];
+            }
+            choix.forEach(function (c) { zone.appendChild(c); });
         });
     </script>
 </body>

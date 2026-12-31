@@ -94,7 +94,7 @@
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="c" class="w-4 h-4">
-                        <span>Taper le signe % après le nombre</span>
+                        <span>Ajouter le mot « pourcent » après le nombre</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="d" class="w-4 h-4">
@@ -212,6 +212,18 @@
             document.getElementById('results').classList.remove('hidden');
             envoyerResultatQuiz(nomEtudiant, quizId, score, totalQuestions, percentage);
             window.scrollTo(0, 0);
+        });
+    </script>
+    <script>
+        // Mélange l'ordre des réponses à chaque ouverture du quiz
+        document.querySelectorAll('#quizForm h3').forEach(function (titre) {
+            const choix = Array.from(titre.parentElement.querySelectorAll('label'));
+            const zone = choix[0].parentElement;
+            for (let i = choix.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choix[i], choix[j]] = [choix[j], choix[i]];
+            }
+            choix.forEach(function (c) { zone.appendChild(c); });
         });
     </script>
 </body>

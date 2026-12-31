@@ -104,23 +104,23 @@
             </div>
 
             <div class="bg-white rounded-lg shadow-lg p-6">
-                <h3 class="font-bold text-lg text-gray-800 mb-4">5. La différence entre Valeur Cible et Solveur :</h3>
+                <h3 class="font-bold text-lg text-gray-800 mb-4">5. Dans la fenêtre Valeur cible, à quoi se rapportent « Cellule à définir » et « Valeur à atteindre » ?</h3>
                 <div class="space-y-3">
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="a" class="w-4 h-4">
-                        <span>Valeur Cible modifie 1 cellule, Solveur peut modifier plusieurs cellules</span>
+                        <span>À deux cellules différentes à modifier</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="b" class="w-4 h-4">
-                        <span>Ils sont identiques</span>
+                        <span>À la même cellule : celle du résultat</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="c" class="w-4 h-4">
-                        <span>Solveur n'existe pas dans Excel</span>
+                        <span>Aux deux bornes d'un intervalle</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="d" class="w-4 h-4">
-                        <span>Valeur Cible est plus complexe</span>
+                        <span>À la cellule de départ et à son format</span>
                     </label>
                 </div>
             </div>
@@ -187,13 +187,13 @@
             headerDiv.appendChild(nameTag);
         }
 
-        const correctAnswers = { q1: 'a', q2: 'a', q3: 'a', q4: 'a', q5: 'a' };
+        const correctAnswers = { q1: 'a', q2: 'a', q3: 'a', q4: 'a', q5: 'b' };
         const explanations = {
             q1: 'La Valeur Cible trouve automatiquement quelle valeur d\'entrée permet d\'obtenir le résultat souhaité.',
             q2: 'On y accède via Données > Analyse de scénarios > Valeur cible (ou Analyse de simulation).',
             q3: 'Il faut: une cellule contenant une formule (le résultat) et une cellule à modifier (la variable).',
             q4: 'Exemple typique: "Quel prix de vente me permet d\'atteindre 10000€ de bénéfice ?"',
-            q5: 'Valeur Cible change UNE seule cellule. Le Solveur (plus avancé) peut modifier plusieurs cellules avec contraintes.'
+            q5: "Ces deux paramètres concernent la cellule qui contient la formule. Le troisième, « Cellule à modifier », est la valeur de départ qu'Excel ajuste."
         };
 
         document.getElementById('quizForm').addEventListener('submit', function(e) {
@@ -230,6 +230,18 @@
             envoyerResultatQuiz(nomEtudiant, quizId, score, totalQuestions, percentage);
             
             window.scrollTo(0, 0);
+        });
+    </script>
+    <script>
+        // Mélange l'ordre des réponses à chaque ouverture du quiz
+        document.querySelectorAll('#quizForm h3').forEach(function (titre) {
+            const choix = Array.from(titre.parentElement.querySelectorAll('label'));
+            const zone = choix[0].parentElement;
+            for (let i = choix.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choix[i], choix[j]] = [choix[j], choix[i]];
+            }
+            choix.forEach(function (c) { zone.appendChild(c); });
         });
     </script>
 </body>

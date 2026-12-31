@@ -60,67 +60,67 @@
             </div>
 
             <div class="bg-white rounded-lg shadow-lg p-6">
-                <h3 class="font-bold text-lg text-gray-800 mb-4">3. Pour mettre en rouge les cellules contenant des valeurs inférieures à 10, quelle règle utiliser ?</h3>
+                <h3 class="font-bold text-lg text-gray-800 mb-4">3. Pour mettre en rouge les cellules inférieures ou égales à une valeur minimum, que fait-on après avoir sélectionné les cellules ?</h3>
                 <div class="space-y-3">
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q3" value="a" class="w-4 h-4">
-                        <span>Règles de mise en surbrillance > Inférieur à</span>
+                        <span>Mise en forme conditionnelle &gt; Effacer les règles</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q3" value="b" class="w-4 h-4">
-                        <span>Barres de données</span>
+                        <span>Couleur de remplissage &gt; Rouge</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q3" value="c" class="w-4 h-4">
-                        <span>Nuances de couleurs</span>
+                        <span>Mise en forme conditionnelle &gt; Nouvelle règle, sur la valeur de la cellule</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q3" value="d" class="w-4 h-4">
-                        <span>Jeux d'icônes</span>
+                        <span>Données &gt; Validation des données</span>
                     </label>
                 </div>
             </div>
 
             <div class="bg-white rounded-lg shadow-lg p-6">
-                <h3 class="font-bold text-lg text-gray-800 mb-4">4. Les "barres de données" permettent de :</h3>
+                <h3 class="font-bold text-lg text-gray-800 mb-4">4. Plusieurs règles s'appliquent à la même cellule. En cas de conflit, laquelle est prioritaire ?</h3>
                 <div class="space-y-3">
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="a" class="w-4 h-4">
-                        <span>Visualiser les valeurs sous forme de barres horizontales dans les cellules</span>
+                        <span>La première créée</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="b" class="w-4 h-4">
-                        <span>Créer des graphiques séparés</span>
+                        <span>La dernière créée</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="c" class="w-4 h-4">
-                        <span>Ajouter des bordures aux cellules</span>
+                        <span>Celle qui a la couleur la plus foncée</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="d" class="w-4 h-4">
-                        <span>Modifier la hauteur des lignes</span>
+                        <span>Aucune, Excel affiche une erreur</span>
                     </label>
                 </div>
             </div>
 
             <div class="bg-white rounded-lg shadow-lg p-6">
-                <h3 class="font-bold text-lg text-gray-800 mb-4">5. Pour supprimer une mise en forme conditionnelle appliquée :</h3>
+                <h3 class="font-bold text-lg text-gray-800 mb-4">5. Une règle de mise en forme conditionnelle contient une erreur. Comment la corriger ?</h3>
                 <div class="space-y-3">
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="a" class="w-4 h-4">
-                        <span>Mise en forme conditionnelle > Effacer les règles</span>
+                        <span>Mise en forme conditionnelle &gt; Gérer les règles, puis double-clic sur la règle</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="b" class="w-4 h-4">
-                        <span>Supprimer la feuille entière</span>
+                        <span>Créer une nouvelle règle par-dessus l'ancienne</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="c" class="w-4 h-4">
-                        <span>Appuyer sur la touche Suppr</span>
+                        <span>Changer la couleur de la cellule à la main</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="d" class="w-4 h-4">
-                        <span>C'est impossible de la supprimer</span>
+                        <span>Supprimer le contenu de la cellule</span>
                     </label>
                 </div>
             </div>
@@ -173,13 +173,13 @@
             headerDiv.appendChild(nameTag);
         }
 
-        const correctAnswers = { q1: 'a', q2: 'a', q3: 'a', q4: 'a', q5: 'a' };
+        const correctAnswers = { q1: 'a', q2: 'a', q3: 'c', q4: 'b', q5: 'a' };
         const explanations = {
             q1: 'La mise en forme conditionnelle change automatiquement la couleur, la police ou le style d\'une cellule en fonction de sa valeur.',
             q2: 'On trouve la mise en forme conditionnelle dans l\'onglet Accueil, dans le groupe Styles.',
-            q3: 'La règle "Inférieur à" permet de mettre en évidence les valeurs inférieures à un seuil défini.',
-            q4: 'Les barres de données créent une représentation visuelle de la valeur directement dans la cellule, proportionnelle aux autres valeurs.',
-            q5: 'On peut effacer les règles via Mise en forme conditionnelle > Effacer les règles (de la sélection ou de la feuille entière).'
+            q3: "On choisit la règle qui s'applique aux cellules contenant une valeur, on indique « inférieure ou égale à », puis on définit le format rouge.",
+            q4: "Les règles s'empilent et la plus récente passe en premier. On peut modifier cet ordre dans Gérer les règles.",
+            q5: "Créer une règle de plus ne supprime pas l'ancienne. Dans Gérer les règles, on peut afficher toutes celles de la feuille et les modifier."
         };
 
         document.getElementById('quizForm').addEventListener('submit', function(e) {
@@ -212,6 +212,18 @@
             document.getElementById('results').classList.remove('hidden');
             envoyerResultatQuiz(nomEtudiant, quizId, score, totalQuestions, percentage);
             window.scrollTo(0, 0);
+        });
+    </script>
+    <script>
+        // Mélange l'ordre des réponses à chaque ouverture du quiz
+        document.querySelectorAll('#quizForm h3').forEach(function (titre) {
+            const choix = Array.from(titre.parentElement.querySelectorAll('label'));
+            const zone = choix[0].parentElement;
+            for (let i = choix.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choix[i], choix[j]] = [choix[j], choix[i]];
+            }
+            choix.forEach(function (c) { zone.appendChild(c); });
         });
     </script>
 </body>

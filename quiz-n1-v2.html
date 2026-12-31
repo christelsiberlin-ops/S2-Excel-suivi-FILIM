@@ -83,23 +83,23 @@
             </div>
 
             <div class="bg-white rounded-lg shadow-lg p-6">
-                <h3 class="font-bold text-lg text-gray-800 mb-4">4. La fonction SOMME permet de :</h3>
+                <h3 class="font-bold text-lg text-gray-800 mb-4">4. Dans la formule =(1200-850)*0,84, à quoi servent les parenthèses ?</h3>
                 <div class="space-y-3">
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="a" class="w-4 h-4">
-                        <span>Additionner une plage de cellules en une seule formule</span>
+                        <span>À afficher le résultat entre parenthèses</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="b" class="w-4 h-4">
-                        <span>Calculer la moyenne</span>
+                        <span>À faire la soustraction avant la multiplication</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="c" class="w-4 h-4">
-                        <span>Compter le nombre de cellules</span>
+                        <span>À rendre la formule plus lisible, sans effet sur le résultat</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="d" class="w-4 h-4">
-                        <span>Trier les données</span>
+                        <span>À transformer le résultat en pourcentage</span>
                     </label>
                 </div>
             </div>
@@ -198,7 +198,7 @@
             q1: 'a',
             q2: 'b',
             q3: 'a',
-            q4: 'a',
+            q4: 'b',
             q5: 'a'
         };
 
@@ -206,7 +206,7 @@
             q1: 'Toute formule dans Excel doit obligatoirement commencer par le signe = pour indiquer à Excel qu\'il s\'agit d\'un calcul.',
             q2: 'L\'astérisque * est l\'opérateur de multiplication dans Excel. Le / est utilisé pour la division.',
             q3: 'La formule =A1+B1 additionne les valeurs contenues dans les cellules A1 et B1.',
-            q4: 'La fonction SOMME (ex : =SOMME(A1:A10)) additionne toutes les valeurs d\'une plage de cellules.',
+            q4: "Sans parenthèses, Excel calcule d'abord la multiplication, qui est prioritaire. Les parenthèses imposent de commencer par la soustraction.",
             q5: 'En utilisant des références de cellules, le résultat de la formule se recalcule automatiquement dès que les données sources sont modifiées.'
         };
 
@@ -255,6 +255,18 @@
             envoyerResultatQuiz(nomEtudiant, quizId, score, totalQuestions, percentage);
             
             window.scrollTo(0, 0);
+        });
+    </script>
+    <script>
+        // Mélange l'ordre des réponses à chaque ouverture du quiz
+        document.querySelectorAll('#quizForm h3').forEach(function (titre) {
+            const choix = Array.from(titre.parentElement.querySelectorAll('label'));
+            const zone = choix[0].parentElement;
+            for (let i = choix.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choix[i], choix[j]] = [choix[j], choix[i]];
+            }
+            choix.forEach(function (c) { zone.appendChild(c); });
         });
     </script>
 </body>

@@ -82,23 +82,23 @@
             </div>
 
             <div class="bg-white rounded-lg shadow-lg p-6">
-                <h3 class="font-bold text-lg text-gray-800 mb-4">4. Pour imbriquer plusieurs conditions SI :</h3>
+                <h3 class="font-bold text-lg text-gray-800 mb-4">4. Comment demander à la fonction SI de ne rien afficher ?</h3>
                 <div class="space-y-3">
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="a" class="w-4 h-4">
-                        <span>On place un SI dans la partie valeur_si_faux d'un autre SI</span>
+                        <span>En écrivant le mot VIDE</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="b" class="w-4 h-4">
-                        <span>Ce n'est pas possible</span>
+                        <span>En écrivant le chiffre 0</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="c" class="w-4 h-4">
-                        <span>On utilise uniquement ET et OU</span>
+                        <span>En écrivant deux guillemets : ""</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="d" class="w-4 h-4">
-                        <span>On sépare les SI par des virgules</span>
+                        <span>En écrivant un tiret : -</span>
                     </label>
                 </div>
             </div>
@@ -210,7 +210,7 @@
             q1: 'a',
             q2: 'a',
             q3: 'a',
-            q4: 'a',
+            q4: 'c',
             q5: 'a'
         };
 
@@ -218,7 +218,7 @@
             q1: 'La fonction SI effectue un test logique et renvoie une valeur si le test est VRAI, une autre si le test est FAUX.',
             q2: 'La syntaxe est : =SI(test_logique; valeur_si_vrai; valeur_si_faux). Les 3 arguments sont nécessaires.',
             q3: 'Comme 20 >= 18, le test est VRAI, donc Excel renvoie "Majeur" (la valeur_si_vrai).',
-            q4: 'Pour tester plusieurs conditions, on peut imbriquer des SI en plaçant un SI dans la partie valeur_si_faux : =SI(test1; résultat1; SI(test2; résultat2; résultat3))',
+            q4: "Deux guillemets sans rien entre eux représentent un texte vide. On peut aussi s'en servir dans le test : =SI(A1=\"\";\"À relancer\";\"\").",
             q5: 'Le test 10>5 est VRAI, donc Excel renvoie "Vrai" (le texte de la valeur_si_vrai).'
         };
 
@@ -270,6 +270,18 @@
             envoyerResultatQuiz(nomEtudiant, quizId, score, totalQuestions, percentage);
             
             window.scrollTo(0, 0);
+        });
+    </script>
+    <script>
+        // Mélange l'ordre des réponses à chaque ouverture du quiz
+        document.querySelectorAll('#quizForm h3').forEach(function (titre) {
+            const choix = Array.from(titre.parentElement.querySelectorAll('label'));
+            const zone = choix[0].parentElement;
+            for (let i = choix.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choix[i], choix[j]] = [choix[j], choix[i]];
+            }
+            choix.forEach(function (c) { zone.appendChild(c); });
         });
     </script>
 </body>

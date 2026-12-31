@@ -83,45 +83,45 @@
             </div>
 
             <div class="bg-white rounded-lg shadow-lg p-6">
-                <h3 class="font-bold text-lg text-gray-800 mb-4">4. Dans un graphique en barres groupées, que représente chaque groupe de barres ?</h3>
+                <h3 class="font-bold text-lg text-gray-800 mb-4">4. Que faut-il faire pour que les barres apparaissent classées de la plus grande à la plus petite ?</h3>
                 <div class="space-y-3">
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="a" class="w-4 h-4">
-                        <span>Une période de temps uniquement</span>
+                        <span>Changer la couleur des barres</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="b" class="w-4 h-4">
-                        <span>Une catégorie avec plusieurs séries de données côte à côte</span>
+                        <span>Ajouter une légende</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="c" class="w-4 h-4">
-                        <span>Le total cumulé de toutes les données</span>
+                        <span>Trier les données du tableau</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q4" value="d" class="w-4 h-4">
-                        <span>Une seule série de données par feuille</span>
+                        <span>Agrandir le graphique</span>
                     </label>
                 </div>
             </div>
 
             <div class="bg-white rounded-lg shadow-lg p-6">
-                <h3 class="font-bold text-lg text-gray-800 mb-4">5. Quelle option permet de modifier le titre d'un graphique dans Excel ?</h3>
+                <h3 class="font-bold text-lg text-gray-800 mb-4">5. Comment afficher la valeur au bout de chaque barre ?</h3>
                 <div class="space-y-3">
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="a" class="w-4 h-4">
-                        <span>Il est impossible de modifier le titre après création</span>
+                        <span>Clic droit sur les barres &gt; Ajouter des étiquettes de données</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="b" class="w-4 h-4">
-                        <span>Double-cliquer sur le titre du graphique pour le modifier directement</span>
+                        <span>Clic droit sur le titre &gt; Afficher les valeurs</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="c" class="w-4 h-4">
-                        <span>Onglet Fichier &gt; Propriétés du graphique</span>
+                        <span>Onglet Données &gt; Étiquettes</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
                         <input type="radio" name="q5" value="d" class="w-4 h-4">
-                        <span>Il faut supprimer et recréer le graphique</span>
+                        <span>Double-clic sur la légende</span>
                     </label>
                 </div>
             </div>
@@ -194,14 +194,14 @@
             headerDiv.appendChild(nameTag);
         }
 
-        const correctAnswers = { q1: 'b', q2: 'b', q3: 'b', q4: 'b', q5: 'b' };
+        const correctAnswers = { q1: 'b', q2: 'b', q3: 'b', q4: 'c', q5: 'a' };
 
         const explanations = {
             q1: "Le graphique en barres ou en colonnes est idéal pour comparer des valeurs entre plusieurs catégories distinctes (ex : chiffre d'affaires par région).",
             q2: "Le graphique en barres est horizontal (les barres vont de gauche à droite), tandis que le graphique en colonnes est vertical. On préfère les barres horizontales quand les étiquettes de catégories sont longues.",
             q3: "Pour insérer un graphique, sélectionnez vos données puis allez dans l'onglet Insertion > groupe Graphiques et choisissez le type souhaité.",
-            q4: "Dans un graphique en barres groupées, chaque groupe représente une catégorie (ex : un mois) et les barres côte à côte représentent les différentes séries de données (ex : produit A, produit B...).",
-            q5: "Pour modifier le titre d'un graphique, il suffit de double-cliquer dessus pour entrer en mode édition, puis de taper le nouveau titre."
+            q4: "Le graphique suit l'ordre du tableau. En triant la colonne des chiffres, les barres se rangent automatiquement.",
+            q5: "Les étiquettes de données affichent les valeurs sur le graphique. On peut alors supprimer l'axe et le quadrillage, devenus inutiles."
         };
 
         document.getElementById('quizForm').addEventListener('submit', function(e) {
@@ -248,6 +248,18 @@
 
             envoyerResultatQuiz(nomEtudiant, quizId, score, totalQuestions, percentage);
             window.scrollTo(0, 0);
+        });
+    </script>
+    <script>
+        // Mélange l'ordre des réponses à chaque ouverture du quiz
+        document.querySelectorAll('#quizForm h3').forEach(function (titre) {
+            const choix = Array.from(titre.parentElement.querySelectorAll('label'));
+            const zone = choix[0].parentElement;
+            for (let i = choix.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choix[i], choix[j]] = [choix[j], choix[i]];
+            }
+            choix.forEach(function (c) { zone.appendChild(c); });
         });
     </script>
 </body>
